@@ -1362,6 +1362,9 @@ impl WeakConnectionHandle {
 
 #[cfg(all(test, with_crypto_provider))]
 mod tests {
+    #[path = "affinity_evaluation.rs"]
+    mod affinity_evaluation;
+
     use std::{net::Ipv4Addr, time::Duration};
 
     use iroh_base::{EndpointAddr, SecretKey};
