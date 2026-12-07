@@ -257,7 +257,9 @@ jobs:
     name: Cross Test
     if: "github.event_name != 'pull_request' || ! contains(github.event.pull_request.labels.*.name, 'flaky-test')"
     timeout-minutes: 60
-    runs-on: ubuntu-latest
+    # On ubuntu-latest (26.04) i686 binaries in the cross container get ENOSYS
+    # from socketpair, so tokio cannot create its signal pipe.
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
