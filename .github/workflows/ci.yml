@@ -25,13 +25,6 @@ permissions:
   contents: read
 
 jobs:
-  pick-runner:
-    uses: "$/.github/workflows/pick-runner.yml"
-    with:
-      min_free_runners: 3
-    secrets:
-      RUNNER_READ_TOKEN: ${{ secrets.RUNNER_READ_TOKEN }}
-
   tests:
     name: CI Test Suite
     if: "github.event_name != 'pull_request' || ! contains(github.event.pull_request.labels.*.name, 'flaky-test')"
@@ -40,14 +33,15 @@ jobs:
   min-crates:
     name: Min Crates
     uses: "n0-computer/workflows/.github/workflows/minimal-crates.yaml@4e050c94c7d9679a2a0c4113a9cd6bfd3ec73194" # v1.1.1
+    with:
+      # This fork has no self-hosted runners.
+      windows-runner: '["windows-latest"]'
 
   cross_build:
     name: Cross Build Only
     if: "github.event_name != 'pull_request' || ! contains(github.event.pull_request.labels.*.name, 'flaky-test')"
-    timeout-minutes: 30
-    needs: pick-runner
-    runs-on: ${{ fromJSON(needs.pick-runner.outputs.overflow_1) }}
-    # runs-on: [self-hosted, linux, X64]
+    timeout-minutes: 60
+    runs-on: ubuntu-latest
     env:
       RUSTFLAGS: "-Dwarnings --cfg skip_patchbay"
     strategy:
@@ -106,8 +100,8 @@ jobs:
   android:
     name: Android Build & Test
     if: "github.event_name != 'pull_request' || ! contains(github.event.pull_request.labels.*.name, 'flaky-test')"
-    timeout-minutes: 30
-    runs-on: [self-hosted, linux, X64]
+    timeout-minutes: 60
+    runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
@@ -205,7 +199,7 @@ jobs:
 
       - name: Run workspace tests on Android emulator
         if: matrix.target == 'x86_64-linux-android'
-        timeout-minutes: 30
+        timeout-minutes: 60
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         env:
           ANDROID_NDK_HOME: ${{ steps.setup-ndk.outputs.ndk-path }}
@@ -262,10 +256,8 @@ jobs:
   cross_test:
     name: Cross Test
     if: "github.event_name != 'pull_request' || ! contains(github.event.pull_request.labels.*.name, 'flaky-test')"
-    timeout-minutes: 30
-    needs: pick-runner
-    runs-on: ${{ fromJSON(needs.pick-runner.outputs.overflow_3) }}
-    # runs-on: [self-hosted, linux, X64]
+    timeout-minutes: 60
+    runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
@@ -312,9 +304,7 @@ jobs:
 
   wasm_test:
     name: Build & test wasm32 for browsers
-    needs: pick-runner
-    runs-on: ${{ fromJSON(needs.pick-runner.outputs.overflow_4) }}
-    # runs-on: [self-hosted, linux, X64]
+    runs-on: ubuntu-latest
     env:
       RUSTFLAGS: '--cfg getrandom_backend="wasm_js"'
     steps:
@@ -368,9 +358,7 @@ jobs:
         run: cargo test --locked -p iroh --test integration --target=wasm32-unknown-unknown
 
   check_semver:
-    needs: pick-runner
-    runs-on: ${{ fromJSON(needs.pick-runner.outputs.overflow_5) }}
-    # runs-on: [self-hosted, linux, X64]
+    runs-on: ubuntu-latest
     env:
       RUSTC_WRAPPER: "sccache"
       SCCACHE_GHA_ENABLED: "on"
@@ -390,12 +378,10 @@ jobs:
           package: iroh, iroh-base, iroh-dns, iroh-dns-server, iroh-relay
 
   check_external_types:
-    timeout-minutes: 30
+    timeout-minutes: 60
     name: Check external types in public API
     if: "github.event_name != 'pull_request' || ! contains(github.event.pull_request.labels.*.name, 'flaky-test')"
-    needs: pick-runner
-    runs-on: ${{ fromJSON(needs.pick-runner.outputs.overflow_9) }}
-    # runs-on: [self-hosted, linux, X64]
+    runs-on: ubuntu-latest
     env:
       RUSTC_WRAPPER: "sccache"
       SCCACHE_GHA_ENABLED: "on"
@@ -432,7 +418,7 @@ jobs:
         run: git diff --exit-code Cargo.lock
 
   check_fmt:
-    timeout-minutes: 30
+    timeout-minutes: 60
     name: Checking fmt
     runs-on: ubuntu-latest
     env:
@@ -458,11 +444,9 @@ jobs:
         run: git diff --exit-code Cargo.lock
 
   check_docs:
-    timeout-minutes: 30
+    timeout-minutes: 60
     name: Checking docs
-    needs: pick-runner
-    runs-on: ${{ fromJSON(needs.pick-runner.outputs.overflow_6) }}
-    # runs-on: [self-hosted, linux, X64]
+    runs-on: ubuntu-latest
     env:
       RUSTC_WRAPPER: "sccache"
       SCCACHE_GHA_ENABLED: "on"
@@ -483,10 +467,8 @@ jobs:
         run: cargo doc --locked --workspace --all-features --no-deps --document-private-items
 
   clippy_check:
-    timeout-minutes: 30
-    needs: pick-runner
-    runs-on: ${{ fromJSON(needs.pick-runner.outputs.overflow_7) }}
-    # runs-on: [self-hosted, linux, X64]
+    timeout-minutes: 60
+    runs-on: ubuntu-latest
     env:
       RUSTC_WRAPPER: "sccache"
       SCCACHE_GHA_ENABLED: "on"
@@ -541,11 +523,9 @@ jobs:
 
   msrv:
     if: "github.event_name != 'pull_request' || ! contains(github.event.pull_request.labels.*.name, 'flaky-test')"
-    timeout-minutes: 30
+    timeout-minutes: 60
     name: Minimal Supported Rust Version
-    needs: pick-runner
-    runs-on: ${{ fromJSON(needs.pick-runner.outputs.overflow_8) }}
-    # runs-on: [self-hosted, linux, X64]
+    runs-on: ubuntu-latest
     env:
       RUSTC_WRAPPER: "sccache"
       SCCACHE_GHA_ENABLED: "on"
@@ -566,7 +546,7 @@ jobs:
           cargo +$MSRV check --locked --workspace --all-targets
 
   cargo_deny:
-    timeout-minutes: 30
+    timeout-minutes: 60
     name: cargo deny
     runs-on: ubuntu-latest
     steps:
@@ -579,29 +559,8 @@ jobs:
           command: check
           command-arguments: "-Dwarnings"
 
-  netsim-integration-tests:
-    permissions:
-      contents: read
-      pull-requests: write   # netsim_runner posts the report comment
-    if: "github.event_name != 'pull_request' || ! contains(github.event.pull_request.labels.*.name, 'flaky-test')"
-    uses: "$/.github/workflows/netsim_runner.yaml"
-    secrets:
-      S3_ACCESS_KEY_ID: ${{ secrets.S3_ACCESS_KEY_ID }}
-      S3_ACCESS_KEY: ${{ secrets.S3_ACCESS_KEY }}
-      S3_BUCKET: ${{ secrets.S3_BUCKET }}
-      S3_REPORT_BUCKET: ${{ secrets.S3_REPORT_BUCKET }}
-      METRO_TOKEN: ${{ secrets.METRO_TOKEN }}
-      METRO_ENDPOINT: ${{ secrets.METRO_ENDPOINT }}
-    with:
-      branch: ${{ github.ref }}
-      max_workers: 6
-      netsim_branch: "main"
-      sim_paths: ${{ github.event_name == 'pull_request' && 'sims/integration' || 'sims/iroh/iroh.json,sims/integration' }}
-      pr_number: ${{ github.event.pull_request.number || '' }}
-      filter: ${{ github.event_name == 'pull_request' && 'skip:intg_iroh_full__1_to_3,intg_iroh_full__1_to_1x3,intg_iroh_relay_only__1_to_3' || '' }}
-
   codespell:
-    timeout-minutes: 30
+    timeout-minutes: 60
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -618,7 +577,7 @@ jobs:
   dependency-validation:
     name: Dependency validation
     if: always() && github.event_name == 'pull_request'
-    needs: ["pick-runner", "tests", "min-crates", "cross_build", "android", "cross_test", "wasm_test", "check_semver", "check_external_types", "check_fmt", "check_docs", "clippy_check", "check_optional_deps", "msrv", "cargo_deny", "netsim-integration-tests", "codespell"]
+    needs: ["tests", "min-crates", "cross_build", "android", "cross_test", "wasm_test", "check_semver", "check_external_types", "check_fmt", "check_docs", "clippy_check", "check_optional_deps", "msrv", "cargo_deny", "codespell"]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
