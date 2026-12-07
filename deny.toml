@@ -21,11 +21,16 @@ allow = [
 
 [advisories]
 yanked = "deny"
+# Flag unmaintained crates anywhere in the graph. Set explicitly so the
+# cargo-deny in CI and newer local releases apply the same scope.
+unmaintained = "all"
 ignore = [
   # Unmaintained notices with no maintained release to move to ("No safe
-  # upgrade is available"); both are pulled in transitively by upstream crates.
+  # upgrade is available").
   "RUSTSEC-2026-0542", # humantime: iroh-dns-server, humantime-serde, n0-qlog
   "RUSTSEC-2026-0543", # chrono: patchbay, tokio-rustls-acme, wmi, iroh tests
+  "RUSTSEC-2024-0436", # paste -> netlink-packet-core
+  "RUSTSEC-2023-0089", # unmaintained: postcard -> heapless -> atomic-polyfill
 ]
 
 [sources]
