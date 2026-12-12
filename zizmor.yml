@@ -7,6 +7,10 @@ rules:
       # bot sweeps every repo in REPOS_LIST and an explicit `repositories:`
       # list fails the whole run as soon as one of them lacks the app.
       - project_sync.yaml
+      # The dedicated merge App exists only to merge tested Dependabot PRs, so
+      # its installation permissions are the ones the merge needs; the token is
+      # already narrowed to this one repository.
+      - dependabot-merge.yml
   cache-poisoning:
     ignore:
       # AWS CLI installer zip only, and PR-scoped caches are not visible to
@@ -18,3 +22,10 @@ rules:
       # actions/create-release is archived but pinned to a SHA; replacing it
       # means reworking the upload_url handoff to the asset upload step.
       - release.yml
+  dangerous-triggers:
+    ignore:
+      # Reads the PR title only; never checks out or runs pull-request code.
+      - conventional-commits.yml
+      # Runs after CI completes and merges via the GitHub API; never checks
+      # out or runs pull-request code.
+      - dependabot-merge.yml

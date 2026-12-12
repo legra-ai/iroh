@@ -22,3 +22,9 @@ rules:
     conditions:
       - expr: |
           ActionRepoOwner == "n0-computer"
+  - ignore: true
+    conditions:
+      # legra-ai-owned composite actions (this fork's maintainer), no
+      # releases cut; pinned to reviewed SHAs.
+      - expr: |
+          ActionRepoOwner == "legra-ai"

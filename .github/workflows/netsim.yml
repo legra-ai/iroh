@@ -1,9 +1,8 @@
 name: netsim-CI
 
+# netsim runs on n0's dedicated self-hosted simulation hosts, which this fork
+# does not have, so it only runs on manual dispatch.
 on:
-  push:
-    branches:
-      - main
   workflow_dispatch:
     inputs:
       pr_number:
