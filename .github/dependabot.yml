@@ -14,19 +14,17 @@ updates:
     cooldown:
       default-days: 7
     schedule:
-      interval: weekly
-      day: "thursday"
-      time: "08:00"
-      timezone: "America/New_York"
+      interval: cron
+      cronjob: "43 19 * * *"
+      timezone: Etc/UTC
   - package-ecosystem: cargo
     directory: /
     cooldown:
       default-days: 7
     schedule:
-      interval: weekly
-      day: "thursday"
-      time: "08:00"
-      timezone: "America/New_York"
+      interval: cron
+      cronjob: "43 19 * * *"
+      timezone: Etc/UTC
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-patch"]
@@ -35,7 +33,6 @@ updates:
     cooldown:
       default-days: 7
     schedule:
-      interval: weekly
-      day: "thursday"
-      time: "08:00"
-      timezone: "America/New_York"
+      interval: cron
+      cronjob: "43 19 * * *"
+      timezone: Etc/UTC
