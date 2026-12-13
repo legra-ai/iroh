@@ -182,7 +182,7 @@ impl ServerHandle {
 ///
 /// # fn main() -> Result<(), Box<dyn std::error::Error>> {
 /// // Set ring as the process-level default crypto provider
-/// rustls::crypto::ring::default_provider()
+/// rustls::crypto::aws_lc_rs::default_provider()
 ///     .install_default()
 ///     .ok();
 /// // Generate a self-signed certificate for testing
@@ -231,7 +231,7 @@ impl TlsConfig {
     ///
     /// # fn main() -> Result<(), Box<dyn std::error::Error>> {
     /// // Set ring as the process-level default crypto provider
-    /// rustls::crypto::ring::default_provider()
+    /// rustls::crypto::aws_lc_rs::default_provider()
     ///     .install_default()
     ///     .ok();
     /// // Generate a self-signed certificate for testing
@@ -1250,10 +1250,10 @@ mod tests {
         let rustls_key =
             rustls::pki_types::PrivatePkcs8KeyDer::from(cert.signing_key.serialize_der());
         let config = rustls::ServerConfig::builder_with_provider(Arc::new(
-            rustls::crypto::ring::default_provider(),
+            rustls::crypto::aws_lc_rs::default_provider(),
         ))
         .with_safe_default_protocol_versions()
-        .expect("protocols supported by ring")
+        .expect("protocols supported by AWS-LC")
         .with_no_client_auth()
         .with_single_cert(vec![(rustls_certificate)], rustls_key.into())
         .expect("cert is right");

@@ -634,6 +634,7 @@ pub struct Server {
     /// The main task running the server.
     supervisor: AbortOnDropHandle<Result<(), SupervisorError>>,
     metrics: RelayMetrics,
+    #[cfg(feature = "metrics-server")]
     metrics_server: Option<iroh_metrics::service::MetricsServer>,
 }
 
@@ -662,6 +663,8 @@ pub enum SpawnError {
         source: std::io::Error,
         addr: SocketAddr,
     },
+    #[error("Metrics address requires the metrics-server feature")]
+    MetricsServerDisabled {},
     #[error("Error starting metrics server")]
     Metrics {
         #[error(std_err)]
@@ -694,10 +697,12 @@ impl Server {
 
         let metrics = RelayMetrics::default();
 
-        #[cfg(not(feature = "metrics"))]
-        let metrics_server = None;
+        #[cfg(not(feature = "metrics-server"))]
+        if config.metrics_addr.is_some() {
+            return Err(e!(SpawnError::MetricsServerDisabled));
+        }
 
-        #[cfg(feature = "metrics")]
+        #[cfg(feature = "metrics-server")]
         let metrics_server = if let Some(addr) = config.metrics_addr {
             debug!("Starting metrics server");
             let mut registry = iroh_metrics::Registry::default();
@@ -869,6 +874,7 @@ impl Server {
             quic_handle,
             supervisor: AbortOnDropHandle::new(task),
             metrics,
+            #[cfg(feature = "metrics-server")]
             metrics_server,
         })
     }
@@ -885,6 +891,7 @@ impl Server {
         if let Some(handle) = self.quic_handle {
             handle.shutdown();
         }
+        #[cfg(feature = "metrics-server")]
         if let Some(server) = self.metrics_server {
             server.shutdown().await;
         }
@@ -1276,9 +1283,9 @@ mod tests {
         DnsResolver::new()
     }
 
-    fn ring_config() -> rustls::ClientConfig {
+    fn aws_lc_config() -> rustls::ClientConfig {
         rustls::ClientConfig::builder_with_provider(Arc::new(
-            rustls::crypto::ring::default_provider(),
+            rustls::crypto::aws_lc_rs::default_provider(),
         ))
         .with_safe_default_protocol_versions()
         .unwrap()
@@ -1297,6 +1304,18 @@ mod tests {
         assert!(res.is_err());
     }
 
+    #[cfg(not(feature = "metrics-server"))]
+    #[tokio::test]
+    async fn test_metrics_address_requires_exporter() {
+        let res = Server::spawn(ServerConfig {
+            metrics_addr: Some((Ipv4Addr::LOCALHOST, 0).into()),
+            ..Default::default()
+        })
+        .await;
+        assert!(matches!(res, Err(SpawnError::MetricsServerDisabled { .. })));
+    }
+
+    #[cfg(feature = "metrics-server")]
     #[tokio::test]
     #[traced_test]
     async fn test_conflicting_bind() {
@@ -1318,7 +1337,7 @@ mod tests {
         let url = format!("http://{}", server.http_addr().unwrap());
 
         let client = reqwest::Client::builder()
-            .use_preconfigured_tls(ring_config())
+            .use_preconfigured_tls(aws_lc_config())
             .build()
             .unwrap();
         let response = client.get(&url).send().await.unwrap();
@@ -1335,7 +1354,7 @@ mod tests {
         let challenge = "123az__.";
 
         let client = reqwest::Client::builder()
-            .use_preconfigured_tls(ring_config())
+            .use_preconfigured_tls(aws_lc_config())
             .build()
             .unwrap();
         let response = client

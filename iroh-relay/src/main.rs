@@ -575,13 +575,8 @@ async fn main() -> Result<()> {
         .with(EnvFilter::from_default_env())
         .init();
 
-    // Install `ring` as default crypto provider for rustls.
-    // This helps when both the tls-ring and tls-aws-lc-rs features are enabled,
-    // otherwise some crypto operations would panic because rustls can't determine
-    // a default provider.
-    // `ring` is enabled by the `tls-ring` feature, which is included in the `server` feature,
-    // which is required for the main.rs binary. Therefore, this does not need any feature flags.
-    rustls::crypto::ring::default_provider()
+    // Dependency constructors that use the process default must use AWS-LC.
+    rustls::crypto::aws_lc_rs::default_provider()
         .install_default()
         .expect("failed to set default crypto provider");
 
@@ -619,10 +614,10 @@ async fn main() -> Result<()> {
 
 async fn load_cert_config(tls: &TlsConfig) -> Result<relay::CertConfig> {
     let server_config = rustls::ServerConfig::builder_with_provider(std::sync::Arc::new(
-        rustls::crypto::ring::default_provider(),
+        rustls::crypto::aws_lc_rs::default_provider(),
     ))
     .with_safe_default_protocol_versions()
-    .expect("protocols supported by ring")
+    .expect("protocols supported by AWS-LC")
     .with_no_client_auth();
     let cert_config = match tls.cert_mode {
         CertMode::Manual => {

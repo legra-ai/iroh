@@ -224,16 +224,16 @@ pub type ServerCertVerifierBuilder = Arc<
 
 /// Returns the default crypto provider, if enabled via a feature flag.
 ///
-/// Prefers `ring` over `aws-lc-rs` if both are enabled.
-#[cfg(feature = "tls-ring")]
+/// Prefers `aws-lc-rs` if both are enabled.
+#[cfg(all(feature = "tls-ring", not(feature = "tls-aws-lc-rs")))]
 pub fn default_provider() -> Arc<CryptoProvider> {
     Arc::new(rustls::crypto::ring::default_provider())
 }
 
 /// Returns the default crypto provider, if enabled via a feature flag.
 ///
-/// Prefers `ring` over `aws-lc-rs` if both are enabled.
-#[cfg(all(feature = "tls-aws-lc-rs", not(feature = "tls-ring")))]
+/// Prefers `aws-lc-rs` if both are enabled.
+#[cfg(feature = "tls-aws-lc-rs")]
 pub fn default_provider() -> Arc<CryptoProvider> {
     Arc::new(rustls::crypto::aws_lc_rs::default_provider())
 }
