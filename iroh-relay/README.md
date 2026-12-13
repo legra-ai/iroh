@@ -33,7 +33,7 @@ cd ../
 cargo build \
   --profile optimized-release \
   --package iroh-relay \
-  --features server
+  --features server,metrics-server
 ```
 
 You will find the optimised binary at `target/optimized-release/iroh-relay`.

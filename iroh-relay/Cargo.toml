@@ -72,12 +72,12 @@ webpki_types = { package = "rustls-pki-types", version = "1.12" }
 # server feature
 clap = { version = "4", features = ["derive"], optional = true }
 dashmap = { version = "6.1.0", optional = true }
-rcgen = { version = "0.14", optional = true }
+rcgen = { version = "0.14", default-features = false, features = ["aws_lc_rs", "pem"], optional = true }
 reloadable-state = { version = "0.1", optional = true }
 rustls-cert-reloadable-resolver = { version = "0.7.1", optional = true }
 rustls-cert-file-reader = { version = "0.4.2", optional = true }
 time = { version = "0.3.37", optional = true }
-tokio-rustls-acme = { version = "0.10", optional = true }
+tokio-rustls-acme = { version = "0.10", default-features = false, features = ["tls-aws-lc-rs", "tls-webpki-roots"], optional = true }
 tokio-websockets = { version = "0.13", features = ["rustls-bring-your-own-connector", "getrandom", "rand", "server", "sha1_smol"], optional = true } # server-side websocket implementation
 simdutf8 = { version = "0.1.5", optional = true } # minimal version fix
 sha1 = { version = "0.11.0", optional = true }
@@ -128,7 +128,7 @@ axum = { version = "0.8", features = ["ws"] }
 cfg_aliases = "0.2.2"
 
 [features]
-default = ["metrics", "tls-ring"]
+default = ["metrics", "tls-aws-lc-rs"]
 # Enables fetching TLS trust anchors from the operating system
 platform-verifier = ["dep:rustls-platform-verifier"]
 server = [
@@ -151,10 +151,10 @@ server = [
     "dep:tracing-subscriber",
     "noq/platform-verifier",
     "noq/runtime-tokio",
-    "iroh-metrics/service",
-    "tls-ring",
+    "tls-aws-lc-rs",
 ]
 metrics = ["iroh-metrics/metrics"]
+metrics-server = ["metrics", "iroh-metrics/service"]
 test-utils = []
 tls-ring = [
     "noq/ring",
@@ -174,7 +174,7 @@ tls-aws-lc-rs = [
 [[bin]]
 name = "iroh-relay"
 path = "src/main.rs"
-required-features = ["server"]
+required-features = ["server", "metrics-server"]
 
 [package.metadata.docs.rs]
 all-features = true
